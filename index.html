@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>메타프롬프트 생성기 v3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- [M15] Apply saved theme before render to prevent flash -->
+  <script>
+    try {
+      const t = localStorage.getItem("mpg-theme");
+      if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    } catch {}
+  </script>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header" role="banner">
+    <div class="header-content">
+      <div class="header-left">
+        <h1 data-i18n="appTitle">메타프롬프트 생성기 v3</h1>
+        <p class="subtitle" data-i18n="appSubtitle">영어 문항 유형을 선택하면 완전한 메타프롬프트를 생성합니다</p>
+      </div>
+      <div class="header-actions">
+        <!-- LLM Settings -->
+        <button id="llm-settings-btn" class="icon-toggle" aria-label="LLM API Settings" title="LLM API Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <!-- [M15] Dark mode toggle -->
+        <button id="theme-toggle" class="icon-toggle" aria-label="Toggle dark mode" aria-pressed="false" title="Dark Mode">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <!-- Language toggle -->
+        <button id="lang-toggle" class="lang-toggle" aria-label="Switch language" title="Switch Language">
+          <span data-i18n="langToggle">EN</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="app-layout">
+
+    <!-- Left Panel: Configuration -->
+    <section class="config-panel" aria-label="Question type configuration">
+      <!-- [H6] Search with label -->
+      <div class="search-wrapper">
+        <label for="type-search" class="sr-only">Search question types</label>
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="type-search" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="문항 유형 검색..." autocomplete="off">
+      </div>
+
+      <!-- Question Type Cards -->
+      <div id="type-cards-container" class="type-cards-container" role="region" aria-label="Question types">
+        <!-- Dynamically rendered by ui-controller.js -->
+      </div>
+
+      <!-- Selected Type Info -->
+      <div id="selected-info" class="selected-info hidden" role="status">
+        <div class="info-row">
+          <span class="info-label" data-i18n="selectedType">선택된 유형</span>
+          <span id="selected-type-name" class="info-value">-</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label" data-i18n="blockPatternLabel">블록 패턴</span>
+          <span id="selected-block-pattern" class="info-value mono">-</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label" data-i18n="answerTypeLabel">답안 유형</span>
+          <span id="selected-answer-type" class="info-value">-</span>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="options-section">
+        <!-- [M14] Difficulty with proper values -->
+        <fieldset class="option-group">
+          <legend class="option-label" data-i18n="difficultyLabel">난이도</legend>
+          <div class="radio-group" role="radiogroup">
+            <label class="radio-btn">
+              <input type="radio" name="difficulty" value="상">
+              <span data-i18n="difficultyHigh">상</span>
+            </label>
+            <label class="radio-btn active">
+              <input type="radio" name="difficulty" value="중" checked>
+              <span data-i18n="difficultyMid">중</span>
+            </label>
+            <label class="radio-btn">
+              <input type="radio" name="difficulty" value="하">
+              <span data-i18n="difficultyLow">하</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Flat Compat -->
+        <div class="option-group">
+          <label class="checkbox-wrapper">
+            <input type="checkbox" id="flat-compat">
+            <span class="checkbox-label" data-i18n="flatCompatLabel">플랫 호환 모드</span>
+          </label>
+          <p class="option-desc" data-i18n="flatCompatDesc">Google Sheets / CSV 호환 필드 포함</p>
+        </div>
+
+        <!-- Batch Mode -->
+        <div class="option-group">
+          <label class="checkbox-wrapper">
+            <input type="checkbox" id="batch-mode">
+            <span class="checkbox-label" data-i18n="batchModeLabel">일괄 생성 모드</span>
+          </label>
+          <p class="option-desc" data-i18n="batchModeDesc">여러 유형을 선택하여 한꺼번에 생성</p>
+        </div>
+      </div>
+
+      <!-- Generate Button -->
+      <button id="generate-btn" class="generate-btn" disabled>
+        <span data-i18n="generateBtn">생성하기</span>
+      </button>
+    </section>
+
+    <!-- Right Panel: Output -->
+    <section class="output-panel" aria-label="Generated output">
+      <!-- Empty State -->
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+            <path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/>
+          </svg>
+        </div>
+        <h3 data-i18n="emptyStateTitle">문항 유형을 선택하세요</h3>
+        <p data-i18n="emptyStateDesc">왼쪽에서 문항 유형을 선택하고 '생성하기' 버튼을 클릭하면 메타프롬프트가 생성됩니다.</p>
+      </div>
+
+      <!-- Output Container (hidden initially) -->
+      <div id="output-container" class="output-container hidden" role="region" aria-live="polite">
+        <div class="output-header">
+          <h3 data-i18n="outputTitle">생성된 메타프롬프트</h3>
+          <div class="output-actions">
+            <button id="view-toggle" class="action-btn view-toggle" aria-label="Toggle view mode" title="Toggle block preview">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+              </svg>
+              <span data-i18n="previewBtn">블록 뷰</span>
+            </button>
+            <button id="copy-btn" class="action-btn copy-btn" aria-label="Copy to clipboard">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span data-i18n="copyBtn">복사하기</span>
+            </button>
+            <button id="download-btn" class="action-btn download-btn" aria-label="Download as text file">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span data-i18n="downloadBtn">다운로드</span>
+            </button>
+          </div>
+        </div>
+        <!-- [M13] Prompt stats -->
+        <div id="prompt-stats" class="prompt-stats hidden" aria-live="polite"></div>
+        <p class="prompt-info" data-i18n="promptInfo">생성된 프롬프트를 ChatGPT, Claude 등에 붙여넣어 문항을 생성할 수 있습니다.</p>
+        <div id="prompt-output" class="prompt-output" role="log"></div>
+        <div id="block-preview" class="block-preview hidden" role="region" aria-label="Block preview"></div>
+
+        <!-- LLM Text Input -->
+        <div id="llm-input-section" class="llm-input-section hidden">
+          <label for="llm-text-input" class="llm-input-label" data-i18n="llm.textInputLabel">영어 지문 입력</label>
+          <textarea id="llm-text-input" class="llm-text-input" rows="5" data-i18n-placeholder="llm.textInputPlaceholder" placeholder="LLM에 보낼 영어 지문을 입력하세요... ({text} 자리에 들어갑니다)"></textarea>
+          <div class="llm-input-actions">
+            <button id="llm-send-btn" class="generate-btn llm-send-btn">
+              <span data-i18n="llm.sendBtn">LLM 생성</span>
+            </button>
+            <span id="llm-provider-info" class="llm-provider-info"></span>
+          </div>
+        </div>
+
+        <!-- LLM Result -->
+        <div id="llm-result-section" class="llm-result-section hidden">
+          <div class="llm-result-header">
+            <h4 data-i18n="llm.resultTitle">LLM 생성 결과</h4>
+            <button id="llm-copy-result" class="action-btn" aria-label="Copy result">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span data-i18n="llm.copyResult">결과 복사</span>
+            </button>
+          </div>
+          <div id="llm-result-output" class="prompt-output llm-result-output"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

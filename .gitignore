@@ -1,0 +1,17 @@
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temp
+*.log
+*.tmp
+
+# Pen files (editor-specific)
+*.pen
+*.ini
