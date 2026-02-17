@@ -15,3 +15,5 @@ desktop.ini
 # Pen files (editor-specific)
 *.pen
 *.ini
+
+.vercel
